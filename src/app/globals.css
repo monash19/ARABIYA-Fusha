@@ -82,3 +82,22 @@
 .evaluation-text{font-size:15px;line-height:2}
 @media(max-width:600px){.chat-arabic{font-size:24px}.chat-compose textarea{font-size:19px}.bubble.user .chat-user-text{font-size:22px}.chat-translation{font-size:13px!important}.chat-correction{font-size:12px}}
 .chat-choice-note{display:flex;gap:12px;align-items:flex-start;padding:15px 18px;border-top:1px solid var(--line);background:#fbfaf5;color:#52665a}.chat-choice-note>span{font-size:20px;color:#b08b3e}.chat-choice-note b{font-size:12px;color:var(--green)}.chat-choice-note p{font-size:11px;line-height:1.65;margin:4px 0 0;color:var(--muted)}.conversation-options button{transition:border-color .15s,background .15s,transform .15s}.conversation-options button:hover:not(:disabled){border-color:#7fa58a;background:#f1f7f1;transform:translateY(-1px)}.conversation-options button:focus-visible{outline:3px solid #c7dbc9;outline-offset:2px}
+
+/* ARABIYA focus redesign: practice + vocabulary only */
+.focus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:18px 0 34px}
+.focus-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:24px;border:1px solid var(--line);border-radius:17px;background:#fff;color:var(--ink);min-height:190px;transition:.2s}
+.focus-card:hover{border-color:#9bb9a3;transform:translateY(-2px);box-shadow:0 10px 24px rgba(20,91,67,.07)}
+.focus-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#eaf1eb;color:var(--green);font-size:25px;font-weight:800}
+.arabic-focus{font-family:Amiri,serif;font-size:30px}
+.focus-card b{font-size:16px}.focus-card p{font-size:12px;line-height:1.7;color:var(--muted);margin:0;max-width:440px}.focus-card .card-link{margin-top:auto}
+.practice-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.practice-filters label{display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--muted);font-weight:700;min-width:190px;flex:1}
+.practice-filters select{border:1px solid #dfe5dd;background:#fff;border-radius:10px;padding:11px 12px;color:var(--ink);font:inherit;font-size:13px}
+.practice-prompt{white-space:pre-line}
+.skill-pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.skill-pills span{padding:8px 12px;background:#eff5ef;color:var(--green);border:1px solid #dce9dd;border-radius:30px;font-size:11px;font-weight:700}
+.practice-types>p{font-size:12px;color:var(--muted);line-height:1.7}
+.app-shell[data-theme="dark"] .focus-card,.app-shell[data-theme="dark"] .practice-filters{background:#19251f;border-color:#304238;color:#e5eee7}
+.app-shell[data-theme="dark"] .focus-card p{color:#a5b3aa}
+.app-shell[data-theme="dark"] .focus-icon,.app-shell[data-theme="dark"] .skill-pills span{background:#20382c;color:#c4e3cb;border-color:#385343}
+.app-shell[data-theme="dark"] .practice-filters select{background:#202e26;border-color:#3b5144;color:#e3eee6}
+@media(max-width:700px){.focus-grid{grid-template-columns:1fr}.focus-card{min-height:160px;padding:19px}.practice-filters{align-items:stretch}.practice-filters label{min-width:100%;}.practice-filters>.btn{width:100%}}
