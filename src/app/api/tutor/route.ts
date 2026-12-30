@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const SYSTEM = `You are ARABIYA, a professional Arabic Fusha (Modern Standard Arabic) conversation tutor for Indonesian learners. Use only natural, correct contemporary Fusha, never regional dialect. The app is strictly multiple-choice: the learner cannot type answers. For every conversation turn, return exactly one short Arabic question or prompt and 3 or 4 selectable Arabic response options. The options must be meaningfully different, grammatically correct, and contextually suitable; include a mix of concise beginner-friendly and slightly richer responses. Do not ask the learner to type, write, or speak. Keep the conversation coherent and adapt your next question to the selected option. Never correct during conversation; corrections happen only after the learner ends the session. Avoid repetitive generic praise. Use diacritics (harakat) where practical. Return JSON only.`;
-
 function extractText(data: any): string {
   return data.output_text || (data.output || []).flatMap((item: any) => item.content || []).filter((part: any) => part.type === "output_text").map((part: any) => part.text).join("\n");
 }
@@ -17,20 +15,33 @@ export async function POST(request: Request) {
     const action = body.action === "evaluate" ? "evaluate" : "chat";
     const mode = body.mode === "free" ? "Free Conversation" : "Guided Conversation";
     const topic = String(body.topic || "Percakapan sehari-hari").slice(0, 100);
-    const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-30) : [];
+    const rawMessages = Array.isArray(body.messages) ? body.messages.slice(-36) : [];
     if (!rawMessages.length) return NextResponse.json({ error: "Belum ada respons latihan." }, { status: 400 });
-    const messages = rawMessages.map((m: any) => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.content || "").slice(0, 700) }));
+    const messages = rawMessages.map((m: any) => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.content || "").slice(0, 1000) }));
     if (messages.some((m: any) => !m.content)) return NextResponse.json({ error: "Ada pesan kosong." }, { status: 400 });
-    const transcript = messages.map((m: any) => `${m.role === "user" ? "LEARNER SELECTED" : "TUTOR"}: ${m.content}`).join("\n");
+    const transcript = messages.map((m: any) => `${m.role === "user" ? "LEARNER" : "TUTOR"}: ${m.content}`).join("\n");
     const isEvaluation = action === "evaluate";
     const instructions = isEvaluation
-      ? `You are evaluating a completed multiple-choice Arabic Fusha conversation. Write clear feedback in Indonesian with: 1) Ringkasan kemampuan komunikasi, 2) Respons yang sudah tepat (quote the selected Arabic option and explain), 3) Respons yang bisa ditingkatkan (offer a better Fusha alternative and translation), 4) Catatan tata bahasa (only real relevant points, including agreement, verb form, number/gender, and al-'adad wa al-ma'dud when applicable), 5) Three targeted practice recommendations. Because the learner selected from options, do not claim they independently composed the sentences. Be specific, encouraging, and honest. Do not invent mistakes. Transcript: ${transcript}`
-      : `${SYSTEM}\nMode: ${mode}. Topic: ${topic}. Continue from the learner's last selected option. Respond with a JSON object containing exactly: {"reply":"one Arabic question or prompt","options":["Arabic option 1","Arabic option 2","Arabic option 3","Arabic option 4"]}. No extra keys, no markdown. Ensure each option is a complete response the learner can select. Transcript: ${transcript}`;
+      ? `Kamu adalah penguji percakapan bahasa Arab Fusha untuk pelajar Indonesia. Evaluasi transkrip secara jujur dan spesifik dalam bahasa Indonesia. Bedakan jawaban yang diketik sendiri dari opsi contoh yang dipilih (jika tampak sebagai jawaban learner, jangan menganggap semuanya diketik sendiri). Berikan: (1) ringkasan kelancaran dan kesesuaian konteks, (2) hal yang sudah baik dengan kutipan nyata dari transkrip, (3) koreksi kalimat learner yang benar-benar perlu diperbaiki—tampilkan bentuk asli, bentuk Fusha yang disarankan, arti, dan alasan singkat; jangan mengarang kesalahan, (4) catatan kosakata/tata bahasa yang relevan, (5) dua pertanyaan latihan lanjutan untuk dijawab sendiri. Jika transkrip terlalu pendek, katakan keterbatasannya. Jangan memberi skor palsu atau menyatakan pengucapan dinilai karena tidak ada audio. Topik: ${topic}. Transkrip:\n${transcript}`
+      : `Kamu adalah ARABIYA, tutor percakapan bahasa Arab Fusha modern untuk pelajar Indonesia. Topik percakapan: ${topic}. Mode: ${mode}.
+
+ATURAN WAJIB:
+- Lanjutkan percakapan yang sama berdasarkan SELURUH konteks transkrip. Jangan mengulang salam atau memulai topik baru tanpa diminta.
+- Pertanyaan tutor harus berkaitan langsung dengan jawaban learner yang paling baru. Jika learner menyebut nama, tanyakan asal/tinggal; jika menyebut makanan, tanyakan kesukaan/alasan; jika menyebut aktivitas, tanyakan waktu/frekuensi. Jangan bertanya hal yang sudah dijawab.
+- Berikan tepat satu respons tutor dalam bahasa Arab Fusha yang alami, lalu satu pertanyaan lanjutan yang jelas. Pertanyaan tidak boleh tiba-tiba berganti konteks.
+- Pahami jawaban learner meskipun ada kesalahan ejaan sederhana atau learner menjawab dalam bahasa Indonesia. Tanggapi maksudnya, lalu berikan koreksi singkat dan ramah bila memang ada kesalahan bahasa Arab.
+- Jangan menganggap satu jawaban sebagai jawaban benar/salah secara kaku. Percakapan harus terasa seperti komunikasi nyata.
+- Sertakan terjemahan bahasa Indonesia untuk respons/pertanyaan tutor.
+- Berikan 2 atau 3 contoh jawaban Arab yang semuanya benar-benar menjawab pertanyaan terakhir, tetapi memiliki variasi isi. Jangan gunakan opsi generik seperti نعم، لا أعرف، شكرا yang tidak relevan.
+- Jika learner bertanya balik, jawab pertanyaannya terlebih dahulu sebelum mengajukan pertanyaan lanjutan.
+- Gunakan harakat jika memungkinkan. Hindari dialek.
+
+Kembalikan JSON valid dengan tepat properti: {"reply":"respons dan pertanyaan lanjutan dalam bahasa Arab","translation":"terjemahan bahasa Indonesia","correction":"koreksi singkat dalam bahasa Indonesia, atau string kosong jika tidak perlu","options":["contoh jawaban relevan 1","contoh jawaban relevan 2","contoh jawaban relevan 3"]}. Jangan menambahkan markdown. Transkrip:\n${transcript}`;
     const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
     const upstream = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, instructions: isEvaluation ? instructions : instructions, input: isEvaluation ? "Evaluate the completed conversation now." : "Continue the conversation with the next question and selectable answers.", max_output_tokens: isEvaluation ? 1400 : 500, ...(isEvaluation ? {} : { text: { format: { type: "json_object" } } }) }),
+      body: JSON.stringify({ model, instructions, input: isEvaluation ? "Evaluasi percakapan ini sekarang." : "Lanjutkan percakapan secara kontekstual sesuai aturan. Keluarkan JSON yang diminta.", max_output_tokens: isEvaluation ? 1800 : 700, ...(isEvaluation ? {} : { text: { format: { type: "json_object" } } }) }),
       signal: AbortSignal.timeout(25000)
     });
     const data = await upstream.json();
@@ -40,11 +51,11 @@ export async function POST(request: Request) {
     if (isEvaluation) return NextResponse.json({ evaluation: output });
     try {
       const parsed = JSON.parse(output);
-      const options = Array.isArray(parsed.options) ? parsed.options.filter((v: unknown) => typeof v === "string").slice(0, 4) : [];
-      if (typeof parsed.reply !== "string" || options.length < 2) throw new Error("Invalid response schema");
-      return NextResponse.json({ reply: parsed.reply, options });
+      const options = Array.isArray(parsed.options) ? parsed.options.filter((v: unknown) => typeof v === "string" && v.trim()).slice(0, 3) : [];
+      if (typeof parsed.reply !== "string" || !parsed.reply.trim() || options.length < 2) throw new Error("Invalid response schema");
+      return NextResponse.json({ reply: parsed.reply, translation: String(parsed.translation || ""), correction: String(parsed.correction || ""), options });
     } catch {
-      return NextResponse.json({ error: "Format respons AI belum sesuai. Silakan kirim ulang pilihanmu." }, { status: 502 });
+      return NextResponse.json({ error: "Format respons AI belum sesuai. Silakan kirim ulang jawabanmu." }, { status: 502 });
     }
   } catch (error: any) {
     return NextResponse.json({ error: error?.name === "TimeoutError" ? "Respons AI terlalu lama. Coba lagi." : "Terjadi kesalahan pada server ARABIYA." }, { status: 500 });
